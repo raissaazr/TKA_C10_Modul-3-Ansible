@@ -1,0 +1,50 @@
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: {{ db_name }}
+      POSTGRES_USER: {{ db_username }}
+      POSTGRES_PASSWORD: {{ db_password }}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - backend-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U {{ db_username }} -d {{ db_name }}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: .
+    ports:
+      - "{{ backend_port }}:3000"
+    environment:
+      # Standar PostgreSQL environment variables (akan diabaikan jika tidak digunakan)
+      PGHOST: db
+      PGPORT: 5432
+      PGUSER: {{ db_username }}
+      PGDATABASE: {{ db_name }}
+      PGPASSWORD: {{ db_password }}
+      # Variabel kustom (jika aplikasi memakainya)
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: {{ db_name }}
+      DB_USER: {{ db_username }}
+      DB_PASSWORD: {{ db_password }}
+      JWT_SECRET: {{ jwt_secret }}
+      BACKEND_PORT: {{ backend_port }}
+    env_file:
+      - .env          # tetap dibaca, tapi environment di sini bisa menimpa
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - backend-net
+
+volumes:
+  pgdata:
+
+networks:
+  backend-net:
+    driver: bridge

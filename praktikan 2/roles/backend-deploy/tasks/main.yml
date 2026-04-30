@@ -1,0 +1,54 @@
+---
+- name: Copy backend source code
+  copy:
+    src: "{{ playbook_dir }}/backend/"
+    dest: /opt/backend/
+    mode: '0755'
+    owner: ubuntu
+    group: ubuntu
+
+- name: Generate .env from template
+  template:
+    src: .env.j2
+    dest: /opt/backend/.env
+
+- name: Deploy docker-compose.yml
+  template:
+    src: docker-compose.yml.j2
+    dest: /opt/backend/docker-compose.yml
+
+- name: Install Docker Compose plugin (v2)
+  apt:
+    name: docker-compose-plugin
+    state: present
+    update_cache: yes
+
+- name: Open backend port in firewall
+  ufw:
+    rule: allow
+    port: "{{ backend_port }}"
+    proto: tcp
+
+- name: Run Docker Compose v2
+  community.docker.docker_compose_v2:
+    project_src: /opt/backend
+    state: present
+    build: always
+    recreate: auto
+
+- name: Wait for backend port to be open
+  wait_for:
+    host: "{{ ansible_host }}"
+    port: "{{ backend_port }}"
+    state: started
+    timeout: 120
+    delay: 5
+
+- name: Health check via HTTP (GET /)
+  uri:
+    url: "http://{{ ansible_host }}:{{ backend_port }}/"
+    status_code: 200
+  register: health
+  retries: 5
+  delay: 10
+  until: health.status == 200 

@@ -1,0 +1,15 @@
+# inventory.yml
+all:
+  children:
+    docker:
+      hosts:
+        node1:
+          ansible_host: 10.165.112.240   # IP VM1
+          ansible_user: ubuntu
+          ansible_ssh_private_key_file: ~/.ssh/id_rsa
+    backend:
+      hosts:
+        node2:
+          ansible_host: 10.165.112.160   # IP VM2
+          ansible_user: ubuntu
+          ansible_ssh_private_key_file: ~/.ssh/id_rsa

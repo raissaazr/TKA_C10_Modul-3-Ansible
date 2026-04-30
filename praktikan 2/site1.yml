@@ -1,0 +1,6 @@
+---
+- name: Praktikan 1 - Install Docker and set up firewall
+  hosts: all          # atau bisa dibatasi: docker,backend
+  become: yes
+  roles:
+    - docker-install
